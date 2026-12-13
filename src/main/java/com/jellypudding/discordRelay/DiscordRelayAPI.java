@@ -32,6 +32,14 @@ public class DiscordRelayAPI {
         }
     }
 
+    public static void sendPlayerEvent(String playerName, String action, Color colour) {
+        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
+            pluginInstance.sendPlayerEventToDiscord(playerName, action, colour);
+        } else {
+            logWarning("DiscordRelayAPI called while plugin not ready (sendPlayerEvent for " + playerName + ")");
+        }
+    }
+
     public static void sendPlayerMessage(String playerName, String message) {
         if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
             pluginInstance.relayPlayerMessage(playerName, message);

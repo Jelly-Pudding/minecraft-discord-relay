@@ -1,6 +1,6 @@
 # DiscordRelay Plugin
 
-**DiscordRelay** is a Minecraft Paper 26.3 plugin that creates a bidirectional chat bridge between your Minecraft server and a Discord channel. Although it was custom built for [minecraftoffline.net](https://www.minecraftoffline.net) any server can use it.
+**DiscordRelay** is a Minecraft Paper 26.4 plugin that creates a bidirectional chat bridge between your Minecraft server and a Discord channel. Although it was custom built for [minecraftoffline.net](https://www.minecraftoffline.net) any server can use it.
 
 ## Features
 - Relay chat messages from Minecraft to Discord and vice versa.
@@ -9,6 +9,8 @@
 - Show player avatars in Discord messages.
 - Configurable word filter to sanitise messages sent to Discord.
 - ChromaTag Integration (optional): Display player name colours in in-game Discord relay messages.
+- SimpleVote Integration (optional): Show votes in Discord.
+- OfflineStats Integration (optional): Player stat commands in Discord.
 - `/list` command in Discord to see online Minecraft players.
 - `/uptime` command in Discord to check server uptime.
 - `/tps` command in Discord to check server TPS (ticks per second).
@@ -72,6 +74,7 @@ word-filter:
 - `/list`: Shows the list of online Minecraft players.
 - `/uptime`: Displays the current uptime of the Minecraft server.
 - `/tps`: Shows the server's TPS (ticks per second) for the last 1, 5, and 15 minutes.
+- `/firstseen` `/lastseen` `/timeplayed` `/chatter` `/kills` `/deaths` `/reputation`: Player stats. Only registered when [OfflineStats](https://github.com/Jelly-Pudding/OfflineStats) is installed.
 
 ## Permissions
 - `discordrelay.use`: Allows using DiscordRelay commands (default: op).
@@ -122,6 +125,9 @@ DiscordRelayAPI.sendPlayerJoin("PlayerName");
 
 // Send player leave event (if needed)
 DiscordRelayAPI.sendPlayerLeave("PlayerName");
+
+// Send a one line player event with the player's avatar
+DiscordRelayAPI.sendPlayerEvent("PlayerName", "voted for the server", Color.CYAN);
 
 // Send player chat message (if needed)
 DiscordRelayAPI.sendPlayerMessage("PlayerName", "Hello Discord!");

@@ -10,6 +10,7 @@ import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import org.bukkit.Bukkit;
@@ -22,6 +23,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.awt.Color;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -112,25 +114,14 @@ public class DiscordRelay extends JavaPlugin {
                     .build();
             jda.awaitReady();
 
-            jda.updateCommands().addCommands(
+            List<CommandData> commands = new ArrayList<>(List.of(
                     Commands.slash("list", "Get a list of online players"),
                     Commands.slash("uptime", "Get the server's uptime"),
-                    Commands.slash("tps", "Get the server's TPS (ticks per second)"),
-                    Commands.slash("firstseen", "Check when a player first joined the server")
-                            .addOption(OptionType.STRING, "name", "Player name", true),
-                    Commands.slash("lastseen", "Check when a player was last seen on the server")
-                            .addOption(OptionType.STRING, "name", "Player name", true),
-                    Commands.slash("timeplayed", "Check how long a player has played on the server")
-                            .addOption(OptionType.STRING, "name", "Player name", true),
-                    Commands.slash("chatter", "Check how many chat messages a player has sent")
-                            .addOption(OptionType.STRING, "name", "Player name", true),
-                    Commands.slash("kills", "Check how many kills a player has")
-                            .addOption(OptionType.STRING, "name", "Player name", true),
-                    Commands.slash("deaths", "Check how many times a player has died")
-                            .addOption(OptionType.STRING, "name", "Player name", true),
-                    Commands.slash("reputation", "Check a player's reputation")
-                            .addOption(OptionType.STRING, "player", "Player name", true)
-            ).queue();
+                    Commands.slash("tps", "Get the server's TPS (ticks per second)")));
+            if (getServer().getPluginManager().getPlugin("OfflineStats") != null) {
+                commands.addAll(offlineStatsCommands());
+            }
+            jda.updateCommands().addCommands(commands).queue();
 
             getLogger().info("Discord bot connected successfully!");
 
@@ -143,6 +134,21 @@ public class DiscordRelay extends JavaPlugin {
             getLogger().severe("Failed to connect to Discord. Please check your bot token and try again.");
             isConfigured = false;
         }
+    }
+
+    private static List<CommandData> offlineStatsCommands() {
+        return List.of(
+                playerCommand("firstseen", "Check when a player first joined the server", "name"),
+                playerCommand("lastseen", "Check when a player was last seen on the server", "name"),
+                playerCommand("timeplayed", "Check how long a player has played on the server", "name"),
+                playerCommand("chatter", "Check how many chat messages a player has sent", "name"),
+                playerCommand("kills", "Check how many kills a player has", "name"),
+                playerCommand("deaths", "Check how many times a player has died", "name"),
+                playerCommand("reputation", "Check a player's reputation", "player"));
+    }
+
+    private static CommandData playerCommand(String name, String description, String option) {
+        return Commands.slash(name, description).addOption(OptionType.STRING, option, "Player name", true);
     }
 
     @Override
