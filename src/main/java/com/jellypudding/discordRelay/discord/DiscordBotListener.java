@@ -19,6 +19,9 @@ import java.util.stream.Collectors;
 
 public class DiscordBotListener extends ListenerAdapter {
 
+    // The game holds a player to this many characters a message. Discord allows thousands.
+    private static final int MAX_CHAT_LENGTH = 256;
+
     private final DiscordRelay plugin;
 
     public DiscordBotListener(DiscordRelay plugin) {
@@ -45,10 +48,14 @@ public class DiscordBotListener extends ListenerAdapter {
         if (event.getAuthor().isBot()) return;
 
         Member member = event.getMember();
-        String name = (member != null && member.getNickname() != null)
+        String name = singleLine((member != null && member.getNickname() != null)
                 ? member.getNickname()
-                : event.getAuthor().getName();
-        String content = event.getMessage().getContentDisplay();
+                : event.getAuthor().getName());
+        String content = singleLine(event.getMessage().getContentDisplay());
+        if (content.length() > MAX_CHAT_LENGTH) {
+            int end = Character.isHighSurrogate(content.charAt(MAX_CHAT_LENGTH - 1)) ? MAX_CHAT_LENGTH - 1 : MAX_CHAT_LENGTH;
+            content = content.substring(0, end) + "\u2026";
+        }
 
         Component fullMessage = Component.text("[Discord] ").color(NamedTextColor.GRAY)
                 .append(plugin.getChromaTagUtil().getColoredPlayerNameComponent(name))
@@ -217,6 +224,12 @@ public class DiscordBotListener extends ListenerAdapter {
         }
     }
 
+    // A line break would start a chat line of its own that looks like it came from the game.
+    // The section sign would let the text pick its own colour.
+    private static String singleLine(String text) {
+        return text.replaceAll("\\R", " ").replace("\u00A7", "");
+    }
+
     private static String escapeMarkdown(String text) {
         if (text == null) return null;
         return text.replace("\\", "\\\\")
@@ -224,6 +237,10 @@ public class DiscordBotListener extends ListenerAdapter {
                    .replace("_", "\\_")
                    .replace("~", "\\~")
                    .replace("`", "\\`")
-                   .replace("|", "\\|");
+                   .replace("|", "\\|")
+                   .replace("[", "\\[")
+                   .replace("]", "\\]")
+                   .replace("#", "\\#")
+                   .replace(">", "\\>");
     }
 }

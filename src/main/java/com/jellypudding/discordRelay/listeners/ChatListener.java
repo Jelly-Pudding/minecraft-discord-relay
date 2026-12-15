@@ -16,10 +16,10 @@ public class ChatListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    // The relay only reports. It runs last to see what the other plugins let through.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerChat(AsyncChatEvent event) {
         if (!plugin.isPluginConfigured()) return;
-        if (event.isCancelled()) return;
 
         if (event.isAsynchronous()) {
             String playerName = event.getPlayer().getName();
@@ -34,10 +34,9 @@ public class ChatListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMeCommand(PlayerCommandPreprocessEvent event) {
         if (!plugin.isPluginConfigured()) return;
-        if (event.isCancelled()) return;
 
         String raw = event.getMessage();
         if (!raw.toLowerCase().startsWith("/me ")) return;

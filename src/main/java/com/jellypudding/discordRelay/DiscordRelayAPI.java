@@ -2,6 +2,7 @@ package com.jellypudding.discordRelay;
 
 import org.bukkit.Bukkit;
 import java.awt.Color;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
 public class DiscordRelayAPI {
@@ -17,58 +18,45 @@ public class DiscordRelayAPI {
     }
 
     public static void sendPlayerJoin(String playerName) {
-        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
-            pluginInstance.relayPlayerJoin(playerName);
-        } else {
-            logWarning("DiscordRelayAPI called while plugin not ready (sendPlayerJoin for " + playerName + ")");
-        }
+        relay("sendPlayerJoin for " + playerName, plugin -> plugin.relayPlayerJoin(playerName));
     }
 
     public static void sendPlayerLeave(String playerName) {
-        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
-            pluginInstance.relayPlayerLeave(playerName);
-        } else {
-            logWarning("DiscordRelayAPI called while plugin not ready (sendPlayerLeave for " + playerName + ")");
-        }
+        relay("sendPlayerLeave for " + playerName, plugin -> plugin.relayPlayerLeave(playerName));
     }
 
     public static void sendPlayerEvent(String playerName, String action, Color colour) {
-        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
-            pluginInstance.sendPlayerEventToDiscord(playerName, action, colour);
-        } else {
-            logWarning("DiscordRelayAPI called while plugin not ready (sendPlayerEvent for " + playerName + ")");
-        }
+        relay("sendPlayerEvent for " + playerName, plugin -> plugin.sendPlayerEventToDiscord(playerName, action, colour));
     }
 
     public static void sendPlayerMessage(String playerName, String message) {
-        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
-            pluginInstance.relayPlayerMessage(playerName, message);
-        } else {
-            logWarning("DiscordRelayAPI called while plugin not ready (sendPlayerMessage for " + playerName + ")");
-        }
+        relay("sendPlayerMessage for " + playerName, plugin -> plugin.relayPlayerMessage(playerName, message));
     }
 
     public static void sendPlayerDeath(String playerName, String deathMessage) {
-        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
-            pluginInstance.relayPlayerDeath(playerName, deathMessage);
-        } else {
-            logWarning("DiscordRelayAPI called while plugin not ready (sendPlayerDeath for " + playerName + ")");
-        }
+        relay("sendPlayerDeath for " + playerName, plugin -> plugin.relayPlayerDeath(playerName, deathMessage));
     }
 
     public static void sendCustomMessage(String message) {
-        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
-            pluginInstance.relayCustomMessage(message);
-        } else {
-            logWarning("DiscordRelayAPI called while plugin not ready (sendCustomMessage: " + message + ")");
-        }
+        relay("sendCustomMessage: " + message, plugin -> plugin.relayCustomMessage(message));
     }
 
     public static void sendFormattedMessage(String title, String description, Color colour) {
-        if (pluginInstance != null && pluginInstance.isPluginConfigured()) {
-            pluginInstance.relayFormattedMessage(title, description, colour);
-        } else {
-            logWarning("DiscordRelayAPI called while plugin not ready (sendFormattedMessage: " + title + ")");
+        relay("sendFormattedMessage: " + title, plugin -> plugin.relayFormattedMessage(title, description, colour));
+    }
+
+    // Trouble on the Discord side stays here. Thrown at a plugin that only asked for a message
+    // it would cut that plugin's own work short.
+    private static void relay(String call, Consumer<DiscordRelay> send) {
+        DiscordRelay plugin = pluginInstance;
+        if (plugin == null || !plugin.isPluginConfigured()) {
+            logWarning("DiscordRelayAPI called while plugin not ready (" + call + ")");
+            return;
+        }
+        try {
+            send.accept(plugin);
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("Could not relay to Discord (" + call + "): " + e);
         }
     }
 
@@ -83,4 +71,4 @@ public class DiscordRelayAPI {
     public static boolean isReady() {
         return pluginInstance != null && pluginInstance.isPluginConfigured();
     }
-} 
+}

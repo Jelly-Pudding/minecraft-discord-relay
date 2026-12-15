@@ -26,12 +26,16 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Level;
 
 public class DiscordRelay extends JavaPlugin {
 
-    private JDA jda;
+    // Chat is relayed from its own thread and Discord's answers arrive on the bot's.
+    private volatile JDA jda;
     private String discordChannelId;
-    private boolean isConfigured = false;
+    private volatile boolean isConfigured = false;
+
+    private static final Duration READY_TIMEOUT = Duration.ofSeconds(20);
     private long startTime;
     private ChromaTagUtil chromaTagUtil;
     private WordFilterUtil wordFilterUtil;
@@ -80,9 +84,10 @@ public class DiscordRelay extends JavaPlugin {
 
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> chromaTagUtil.cleanupCache(), 24000L, 24000L);
 
+        DiscordRelayAPI.initialize(this);
+
         if (isConfigured) {
             initialisePlugin(false);
-            DiscordRelayAPI.initialize(this);
         } else {
             getLogger().warning("The Discord bot is not yet configured. Please check your DiscordRelay/config.yml file and then use the /discordrelay reload command.");
         }
@@ -108,11 +113,15 @@ public class DiscordRelay extends JavaPlugin {
                 jda.shutdown();
                 jda = null;
             }
-            jda = JDABuilder.createDefault(getConfig().getString("discord-bot-token"))
+            JDA connecting = JDABuilder.createDefault(getConfig().getString("discord-bot-token"))
                     .enableIntents(GatewayIntent.MESSAGE_CONTENT, GatewayIntent.GUILD_MEMBERS)
                     .addEventListeners(new DiscordBotListener(this))
                     .build();
-            jda.awaitReady();
+            if (!awaitReady(connecting)) {
+                connecting.shutdownNow();
+                throw new IllegalStateException("Discord did not let the bot in within " + READY_TIMEOUT.toSeconds() + " seconds");
+            }
+            jda = connecting;
 
             List<CommandData> commands = new ArrayList<>(List.of(
                     Commands.slash("list", "Get a list of online players"),
@@ -126,14 +135,26 @@ public class DiscordRelay extends JavaPlugin {
             getLogger().info("Discord bot connected successfully!");
 
             if (!isReload) {
-                sendToDiscord("**Server is starting up!**");
+                relayCustomMessage("**Server is starting up!**");
                 new Metrics(this, 27558);
             }
 
         } catch (Exception e) {
-            getLogger().severe("Failed to connect to Discord. Please check your bot token and try again.");
+            getLogger().log(Level.SEVERE, "Failed to connect to Discord. Please check your bot token and try again.", e);
             isConfigured = false;
         }
+    }
+
+    // JDA's own wait has no time limit. With Discord unreachable it would hold the server thread for good.
+    private static boolean awaitReady(JDA connecting) throws InterruptedException {
+        long deadline = System.nanoTime() + READY_TIMEOUT.toNanos();
+        while (connecting.getStatus() != JDA.Status.CONNECTED) {
+            if (connecting.getStatus() == JDA.Status.SHUTDOWN || System.nanoTime() > deadline) {
+                return false;
+            }
+            Thread.sleep(50);
+        }
+        return true;
     }
 
     private static List<CommandData> offlineStatsCommands() {
@@ -154,9 +175,14 @@ public class DiscordRelay extends JavaPlugin {
     @Override
     public void onDisable() {
         if (jda != null) {
+            // A goodbye that fails must not keep the bot's threads from being stopped.
             try {
                 sendToDiscord("**Server is shutting down!**");
+            } catch (RuntimeException e) {
+                getLogger().warning("Could not announce the shutdown on Discord: " + e.getMessage());
+            }
 
+            try {
                 jda.shutdownNow();
                 try {
                     if (!jda.awaitShutdown(Duration.ofSeconds(2))) {
@@ -218,7 +244,11 @@ public class DiscordRelay extends JavaPlugin {
                    .replace("_", "\\_")
                    .replace("~", "\\~")
                    .replace("`", "\\`")
-                   .replace("|", "\\|");
+                   .replace("|", "\\|")
+                   .replace("[", "\\[")
+                   .replace("]", "\\]")
+                   .replace("#", "\\#")
+                   .replace(">", "\\>");
     }
 
     public void sendPlayerEventToDiscord(String playerName, String action, Color color) {
@@ -385,9 +415,17 @@ public class DiscordRelay extends JavaPlugin {
         sendDeathMessageToDiscord(playerName, deathMessage);
     }
 
+    // Queued and not sent with sendToDiscord. That one waits for Discord's answer.
     public void relayCustomMessage(String message) {
         if (!isConfigured) return;
-        sendToDiscord(message);
+        if (jda != null) {
+            TextChannel channel = jda.getTextChannelById(discordChannelId);
+            if (channel != null) {
+                channel.sendMessage(message).queue();
+            } else {
+                getLogger().warning("Discord channel not found!");
+            }
+        }
     }
 
     public void relayFormattedMessage(String title, String description, Color colour) {
