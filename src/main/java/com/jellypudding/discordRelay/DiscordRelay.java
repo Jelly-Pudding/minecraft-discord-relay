@@ -8,6 +8,7 @@ import com.jellypudding.discordRelay.utils.WordFilterUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
 import net.dv8tion.jda.api.interactions.commands.build.CommandData;
@@ -237,6 +238,13 @@ public class DiscordRelay extends JavaPlugin {
         }
     }
 
+    // An event may carry text a player wrote. Discord refuses the whole message when this line is too long.
+    private String authorLine(String text) {
+        String filtered = wordFilterUtil.filterMessage(text);
+        return filtered.length() <= MessageEmbed.AUTHOR_MAX_LENGTH ? filtered
+                : filtered.substring(0, MessageEmbed.AUTHOR_MAX_LENGTH - 1) + "\u2026";
+    }
+
     private static String escapeMarkdown(String text) {
         if (text == null) return null;
         return text.replace("\\", "\\\\")
@@ -258,7 +266,7 @@ public class DiscordRelay extends JavaPlugin {
             if (channel != null) {
                 String avatarUrl = String.format("https://mc-heads.net/avatar/%s", playerName);
                 EmbedBuilder embed = new EmbedBuilder()
-                        .setAuthor(playerName + " " + action, null, avatarUrl)
+                        .setAuthor(authorLine(playerName + " " + action), null, avatarUrl)
                         .setColor(color);
                 channel.sendMessageEmbeds(embed.build()).queue();
             } else {
@@ -272,10 +280,9 @@ public class DiscordRelay extends JavaPlugin {
         if (jda != null) {
             TextChannel channel = jda.getTextChannelById(discordChannelId);
             if (channel != null) {
-                String filtered = wordFilterUtil.filterMessage(deathMessage);
                 String avatarUrl = String.format("https://mc-heads.net/avatar/%s", playerName);
                 EmbedBuilder embed = new EmbedBuilder()
-                        .setAuthor(filtered, null, avatarUrl)
+                        .setAuthor(authorLine(deathMessage), null, avatarUrl)
                         .setColor(Color.GRAY);
                 channel.sendMessageEmbeds(embed.build()).queue();
             } else {
