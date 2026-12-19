@@ -1,6 +1,7 @@
 package com.jellypudding.discordRelay.discord;
 
 import com.jellypudding.discordRelay.DiscordRelay;
+import com.jellypudding.discordRelay.utils.MarkdownUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
@@ -94,7 +95,7 @@ public class DiscordBotListener extends ListenerAdapter {
         Collections.sort(players, String.CASE_INSENSITIVE_ORDER);
         String list = players.isEmpty()
                 ? "No players online."
-                : players.stream().map(DiscordBotListener::escapeMarkdown).collect(Collectors.joining(", "));
+                : players.stream().map(MarkdownUtil::escape).collect(Collectors.joining(", "));
 
         event.getHook().sendMessageEmbeds(new EmbedBuilder()
                 .setTitle("Player List")
@@ -150,11 +151,11 @@ public class DiscordBotListener extends ListenerAdapter {
             EmbedBuilder embed = new EmbedBuilder();
             if (stat == null || stat.isEmpty()) {
                 embed.setTitle("No Data Found")
-                        .setDescription("No data found for player: " + escapeMarkdown(playerName))
+                        .setDescription("No data found for player: " + MarkdownUtil.escape(playerName))
                         .setColor(Color.RED);
             } else {
                 embed.setTitle("Player Statistics")
-                        .setDescription(escapeMarkdown(stat))
+                        .setDescription(MarkdownUtil.escape(stat))
                         .setColor(Color.GREEN);
             }
             return embed;
@@ -169,14 +170,14 @@ public class DiscordBotListener extends ListenerAdapter {
             EmbedBuilder embed = new EmbedBuilder();
             if (stats == null) {
                 embed.setTitle("No Data Found")
-                        .setDescription("No data found for player: " + escapeMarkdown(playerName))
+                        .setDescription("No data found for player: " + MarkdownUtil.escape(playerName))
                         .setColor(Color.RED);
             } else {
                 int net = stats.getNetRep();
                 Color color = net > 0 ? Color.GREEN : net < 0 ? Color.RED : Color.WHITE;
                 embed.setTitle("Player Reputation")
                         .setDescription(String.format("%s has %d reputation (+%d/-%d)",
-                                escapeMarkdown(stats.getUsername()), net, stats.getPositiveRep(), stats.getNegativeRep()))
+                                MarkdownUtil.escape(stats.getUsername()), net, stats.getPositiveRep(), stats.getNegativeRep()))
                         .setColor(color);
             }
             return embed;
@@ -207,7 +208,7 @@ public class DiscordBotListener extends ListenerAdapter {
                 } catch (Exception e) {
                     event.getHook().sendMessageEmbeds(new EmbedBuilder()
                             .setTitle("Error")
-                            .setDescription("Error retrieving data for " + escapeMarkdown(playerName) + ": " + e.getMessage())
+                            .setDescription("Error retrieving data for " + MarkdownUtil.escape(playerName) + ": " + e.getMessage())
                             .setColor(Color.RED).build()).queue();
                 }
             });
@@ -228,19 +229,5 @@ public class DiscordBotListener extends ListenerAdapter {
     // The section sign would let the text pick its own colour.
     private static String singleLine(String text) {
         return text.replaceAll("\\R", " ").replace("\u00A7", "");
-    }
-
-    private static String escapeMarkdown(String text) {
-        if (text == null) return null;
-        return text.replace("\\", "\\\\")
-                   .replace("*", "\\*")
-                   .replace("_", "\\_")
-                   .replace("~", "\\~")
-                   .replace("`", "\\`")
-                   .replace("|", "\\|")
-                   .replace("[", "\\[")
-                   .replace("]", "\\]")
-                   .replace("#", "\\#")
-                   .replace(">", "\\>");
     }
 }

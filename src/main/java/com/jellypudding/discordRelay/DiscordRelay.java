@@ -4,6 +4,7 @@ import com.jellypudding.discordRelay.discord.DiscordBotListener;
 import com.jellypudding.discordRelay.listeners.ChatListener;
 import com.jellypudding.discordRelay.listeners.PlayerListener;
 import com.jellypudding.discordRelay.utils.ChromaTagUtil;
+import com.jellypudding.discordRelay.utils.MarkdownUtil;
 import com.jellypudding.discordRelay.utils.WordFilterUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
@@ -208,7 +209,7 @@ public class DiscordRelay extends JavaPlugin {
         if (jda != null) {
             TextChannel channel = jda.getTextChannelById(discordChannelId);
             if (channel != null) {
-                String filtered = escapeMarkdown(wordFilterUtil.filterMessage(message));
+                String filtered = MarkdownUtil.escape(wordFilterUtil.filterMessage(message));
                 String avatarUrl = String.format("https://mc-heads.net/avatar/%s", playerName);
                 EmbedBuilder embed = new EmbedBuilder()
                         .setAuthor(playerName, null, avatarUrl)
@@ -225,11 +226,11 @@ public class DiscordRelay extends JavaPlugin {
         if (jda != null) {
             TextChannel channel = jda.getTextChannelById(discordChannelId);
             if (channel != null) {
-                String filtered = escapeMarkdown(wordFilterUtil.filterMessage(emoteText));
+                String filtered = MarkdownUtil.escape(wordFilterUtil.filterMessage(emoteText));
                 String avatarUrl = String.format("https://mc-heads.net/avatar/%s", playerName);
                 EmbedBuilder embed = new EmbedBuilder()
                         .setAuthor(playerName, null, avatarUrl)
-                        .setDescription("_" + escapeMarkdown(playerName) + " " + filtered + "_")
+                        .setDescription("_" + MarkdownUtil.escape(playerName) + " " + filtered + "_")
                         .setColor(new Color(128, 0, 128));
                 channel.sendMessageEmbeds(embed.build()).queue();
             } else {
@@ -243,20 +244,6 @@ public class DiscordRelay extends JavaPlugin {
         String filtered = wordFilterUtil.filterMessage(text);
         return filtered.length() <= MessageEmbed.AUTHOR_MAX_LENGTH ? filtered
                 : filtered.substring(0, MessageEmbed.AUTHOR_MAX_LENGTH - 1) + "\u2026";
-    }
-
-    private static String escapeMarkdown(String text) {
-        if (text == null) return null;
-        return text.replace("\\", "\\\\")
-                   .replace("*", "\\*")
-                   .replace("_", "\\_")
-                   .replace("~", "\\~")
-                   .replace("`", "\\`")
-                   .replace("|", "\\|")
-                   .replace("[", "\\[")
-                   .replace("]", "\\]")
-                   .replace("#", "\\#")
-                   .replace(">", "\\>");
     }
 
     public void sendPlayerEventToDiscord(String playerName, String action, Color color) {
